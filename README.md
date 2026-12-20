@@ -1,6 +1,6 @@
 # Road Rakshak (NagarNetra)
 
-Road Rakshak is a prototype urban road-monitoring dashboard built for **Smart India Hackathon 2026** (Problem Statement **SIH26124**, Bharat Electronics Limited, theme: Smart Automation) by **Team The Mavericks**.
+Road Rakshak is a prototype urban road-monitoring dashboard that turns public transport fleets into a mobile sensor network.
 
 The idea is simple: instead of installing thousands of new roadside CCTV cameras, mount low-cost edge cameras and IMU sensors on existing public buses (like DTC, BMTC, or BEST). As buses drive their regular routes, they scan the road for potholes, waterlogging, and damaged dividers, cross-check detections with Z-axis vibration spikes, and send lightweight geo-tagged alerts to a central command dashboard.
 
@@ -18,7 +18,7 @@ This repository contains a working full-stack demo with a **FastAPI** backend an
 - **Edge AI Test Bench** — Upload a road image or pick a sample image from the header modal to test the detection workflow.
 - **Analytics Panel** — Shows fleet coverage, defect breakdowns by category and ward, and estimated preventive cost savings.
 
-> **Note:** This repo is a hackathon prototype. Bus movement, IMU spikes, ANPR sightings, and the `/api/edge/analyze-image` inference response are currently **simulated in memory** using seed data in `backend/app/data/seed_data.py` (no SQLite database or trained `.pt`/TensorRT model weights are bundled here yet).
+> **Note:** This repo is a working prototype. Bus movement, IMU spikes, ANPR sightings, and the `/api/edge/analyze-image` inference response are currently **simulated in memory** using seed data in `backend/app/data/seed_data.py` (no SQLite database or trained `.pt`/TensorRT model weights are bundled here yet).
 
 ## Tech Stack
 
@@ -114,8 +114,3 @@ The prototype simulates the cloud dashboard side of the following edge pipeline:
 - **Tracking & ANPR:** ByteTrack + PaddleOCR / LPRNet
 - **Validation:** Vision detections paired with 3-axis accelerometer Z-axis shock readings
 - **Transport:** Store-and-forward GeoJSON metadata instead of continuous raw video uploads
-
-## Team
-
-- **Team The Mavericks** — Smart India Hackathon 2026
-- **Problem Statement:** SIH26124 (Bharat Electronics Limited)
