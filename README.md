@@ -1,113 +1,121 @@
-# 👁️ NAGARNETRA (SIH26124)
-### AI-Powered Mobile Urban Intelligence Platform Using Public Transport Fleet
-**Smart India Hackathon 2026** | **Theme**: Smart Automation | **Organization**: Bharat Electronics Limited (BEL)  
-**Team**: The Mavericks
+# Road Rakshak (NagarNetra)
 
----
+Road Rakshak is a prototype urban road-monitoring dashboard built for **Smart India Hackathon 2026** (Problem Statement **SIH26124**, Bharat Electronics Limited, theme: Smart Automation) by **Team The Mavericks**.
 
-## 🎯 Executive Summary
-**NagarNetra** transforms standard public municipal buses (e.g. DTC / BMTC / BEST) into a live, distributed edge-AI road-health and traffic sensor network. 
+The idea is simple: instead of installing thousands of new roadside CCTV cameras, mount low-cost edge cameras and IMU sensors on existing public buses (like DTC, BMTC, or BEST). As buses drive their regular routes, they scan the road for potholes, waterlogging, and damaged dividers, cross-check detections with Z-axis vibration spikes, and send lightweight geo-tagged alerts to a central command dashboard.
 
-- **10,000+ road-km scanned daily** with just 50 buses without installing a single new static CCTV pole or sensor.
-- **99.9% bandwidth reduction** via on-device Jetson Orin Nano TensorRT INT8 inference (transmits lightweight GeoJSON metadata instead of video feeds).
-- **Dual-Validation Logic**: Computer vision detections (YOLOv11n) are fused with 3-axis accelerometer IMU vibration spikes ($z$-axis shock) to eliminate false positives.
-- **Closed-Loop PWD Repair Loop**: Automatically generates official Public Works Department (PWD) work orders with SLA countdowns and performs autonomous **Repeat-Pass Verification** when the bus re-scans the repair location.
-- **Hit-and-Run ANPR Surveillance**: PaddleOCR and ByteTrack multi-bus tracking locates suspect vehicle plates across municipal corridors in minutes.
+## What's in this prototype
 
----
+This repository contains a working full-stack demo with a **FastAPI** backend and a **React + Vite + Leaflet** frontend.
 
-## 🚀 Quick Start (Demo Setup)
+### Features
+- **Live GIS Map** — Plots Delhi bus routes, moving fleet markers (updated every 1.5s over WebSockets), and filterable road defects (potholes, waterlogging, damaged dividers, etc.).
+- **Edge-Cam HUD** — Simulated windshield camera canvas with bounding box overlays, a live Z-axis IMU vibration graph, and a button to simulate a pothole bump spike.
+- **Spatial Deduplication** — Uses Haversine distance matching (`25m` radius) in `backend/app/services/spatial_clustering.py` to merge repeat sightings of the same defect and increase its confidence score instead of duplicating tickets.
+- **PWD Work Orders & PDF Export** — Lets operators turn any defect into a PWD work order and download a formatted PDF slip generated with ReportLab.
+- **Repeat-Pass Verification** — Marks a repaired defect as verified closed after a follow-up bus pass and shows a before/after comparison view.
+- **ANPR Search** — Lets you search mock license plate sightings (for example, `DL 01 AB 1234`) across bus corridors to inspect movement timelines.
+- **Edge AI Test Bench** — Upload a road image or pick a sample image from the header modal to test the detection workflow.
+- **Analytics Panel** — Shows fleet coverage, defect breakdowns by category and ward, and estimated preventive cost savings.
 
-### 1-Click Launch (Windows):
-Double-click `start_project.bat` or run:
+> **Note:** This repo is a hackathon prototype. Bus movement, IMU spikes, ANPR sightings, and the `/api/edge/analyze-image` inference response are currently **simulated in memory** using seed data in `backend/app/data/seed_data.py` (no SQLite database or trained `.pt`/TensorRT model weights are bundled here yet).
+
+## Tech Stack
+
+- **Backend:** Python, FastAPI, Uvicorn, WebSockets, Pydantic, ReportLab
+- **Frontend:** React 18, Vite, Tailwind CSS, Leaflet, Lucide Icons
+
+## Project Structure
+
+```text
+Road-Rakshak/
+├── backend/
+│   ├── app/
+│   │   ├── data/seed_data.py             # Delhi routes, buses, defects, ANPR & work order seed data
+│   │   ├── models/schemas.py             # Pydantic models
+│   │   ├── routers/                      # REST endpoints (defects, fleet, anpr, work_orders, analytics, edge)
+│   │   ├── services/
+│   │   │   ├── pdf_generator.py          # ReportLab PWD work order PDF generator
+│   │   │   ├── simulation_engine.py      # Fleet movement, IMU spikes, in-memory state
+│   │   │   └── spatial_clustering.py     # Haversine distance matching (25m deduplication)
+│   │   └── main.py                       # FastAPI app + /ws/telemetry WebSocket broadcaster
+│   ├── requirements.txt
+│   └── run_backend.py
+├── frontend/
+│   ├── src/
+│   │   ├── components/                   # GIS map, Edge-Cam HUD, ANPR, Work Orders, Analytics, modals
+│   │   ├── services/api.js               # API client helpers
+│   │   └── App.jsx
+│   ├── package.json
+│   └── vite.config.js
+├── start_project.bat                     # One-click Windows launcher (CMD)
+└── start_project.ps1                     # One-click Windows launcher (PowerShell)
+```
+
+## Running Locally
+
+### Prerequisites
+- Python 3.10+
+- Node.js 18+ and npm
+
+### Option 1: One-Click Launcher (Windows)
+Double-click `start_project.bat`, or run:
 ```powershell
 .\start_project.ps1
 ```
 
-### Manual Launch:
+### Option 2: Manual Setup
 
-#### 1. Backend (FastAPI + WebSockets + ReportLab):
-```bash
-cd backend
-python run_backend.py
-```
-- **API Documentation (Swagger UI)**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **Live Telemetry WebSocket**: `ws://localhost:8000/ws/telemetry`
-- **Health Check**: [http://localhost:8000/api/health](http://localhost:8000/api/health)
+1. **Install and start the backend**
+   ```bash
+   cd backend
+   pip install -r requirements.txt
+   python run_backend.py
+   ```
+   - API base URL: `http://localhost:8000`
+   - Swagger docs: `http://localhost:8000/docs`
+   - Health check: `http://localhost:8000/api/health`
+   - Telemetry WebSocket: `ws://localhost:8000/ws/telemetry`
 
-#### 2. Frontend (React + Vite + Leaflet GIS):
-```bash
-cd frontend
-npm run dev
-```
-- **ICCC Command Center**: [http://localhost:5173](http://localhost:5173)
+2. **Install and start the frontend** (in a second terminal)
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   - Dashboard: `http://localhost:5173`
 
----
+## API Endpoints
 
-## 🏗️ System Architecture
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | Service status and project metadata |
+| `GET` | `/api/fleet` | Current bus positions, speed, heading, and IMU reading |
+| `GET` | `/api/fleet/routes` | Corridor waypoints for the map |
+| `GET` | `/api/defects` | List defects (optional `status` and `category` filters) |
+| `GET` | `/api/defects/{defect_id}` | Fetch a single defect |
+| `POST` | `/api/defects` | Report a defect (runs 25m spatial deduplication) |
+| `POST` | `/api/defects/{defect_id}/repeat-pass-verify` | Mark a defect as verified closed after repair |
+| `GET` | `/api/work-orders` | List generated PWD work orders |
+| `POST` | `/api/work-orders/create` | Create a work order for a defect |
+| `GET` | `/api/work-orders/{work_order_id}/pdf` | Download the PWD work order PDF |
+| `GET` | `/api/anpr/search?plate=...` | Search ANPR sightings by license plate |
+| `POST` | `/api/anpr/sightings` | Add a new ANPR sighting |
+| `GET` | `/api/analytics` | Summary counts, breakdowns, and cost estimates |
+| `GET` | `/api/edge/status` | Target edge hardware status metadata |
+| `POST` | `/api/edge/analyze-image` | Upload an image to run simulated defect detection |
+| `WS` | `/ws/telemetry` | Streams initial fleet state and updates every 1.5s |
 
-```
-                                [ Public Bus Fleet (DTC / BMTC) ]
-                                                │
-                          ┌─────────────────────┴─────────────────────┐
-                          ▼                                           ▼
-            [ Windshield Road Camera ]                   [ 3-Axis IMU Accelerometer ]
-                          │                                           │
-                          ▼                                           ▼
-            [ Jetson Orin Nano (INT8) ]                  [ Z-Axis Bump Spike Detector ]
-            - YOLOv11n Road Damage (RDD2022)             (Dual-Verification Validation)
-            - ByteTrack Multi-Object Vehicle Tracking                 │
-            - PaddleOCR License Plate Recognition                     │
-                          │                                           │
-                          └─────────────────────┬─────────────────────┘
-                                                ▼
-                                   [ Store-and-Forward Engine ]
-                                  (99.94% Bandwidth Reduction)
-                                                │ (4G/5G GeoJSON Telemetry)
-                                                ▼
-                                   [ NagarNetra Cloud Gateway ]
-                                  (FastAPI + WebSockets + SQLite)
-                                                │
-                                                ▼
-                                  [ Spatial Ingestion & Fusion ]
-                                 (DBSCAN / Haversine Deduplication)
-                                                │
-         ┌───────────────────────┼────────────────────────┼───────────────────────┐
-         ▼                       ▼                        ▼                       ▼
-  [ GIS Command Map ]   [ Edge-Cam HUD ]       [ PWD Work Orders ]       [ ANPR Hit-and-Run ]
-  (Live Fleet & Defect  (Real-Time YOLO Bounding (Auto-sanctioned SLA     (Suspect Plate Timeline
-   Clusters on Dark Map) Boxes & IMU Waveforms)   PDFs with Repeat-Pass)  & Trajectory Corridor)
-```
+## Planned Hardware Pipeline (Production Target)
 
----
+The prototype simulates the cloud dashboard side of the following edge pipeline:
+- **Edge Compute:** NVIDIA Jetson Orin Nano (8GB) running quantized INT8 models
+- **Road Damage Detection:** YOLOv11n trained on RDD2022
+- **Tracking & ANPR:** ByteTrack + PaddleOCR / LPRNet
+- **Validation:** Vision detections paired with 3-axis accelerometer Z-axis shock readings
+- **Transport:** Store-and-forward GeoJSON metadata instead of continuous raw video uploads
 
-## 🌟 Key Presentation Modules & How to Demo
+## Team
 
-1. **GIS Command Map**:
-   - Live animated DTC buses navigating Delhi arterial corridors (Ring Road, Mathura Road, Vikas Marg, Hauz Khas).
-   - Filterable defects (Potholes, Waterlogging, Median Dividers, Pedestrian Zebra Crossings).
-   - Click any defect pin to inspect bounding box and AI confidence.
-
-2. **Live Edge-AI Cam HUD & IMU Oscillogram**:
-   - Windshield camera view with real-time YOLO bounding box overlays.
-   - Live 100Hz IMU vibration oscillogram.
-   - Click **"Simulate Pothole Spike"** to demonstrate shock detection ($1.82g$) triggering an immediate geo-tagged defect alert!
-
-3. **Closed-Loop PWD Work Orders & Repeat-Pass Verification**:
-   - Click **"Generate PWD Work Order"** on any defect to create an official municipal repair order.
-   - Click **"Generate Official PDF"** to download a government-grade PWD work order slip with CPWD Schedule of Rates and QR code.
-   - Open **"Repeat-Pass Quality Audit"** to slide through an interactive Before / After comparison where the bus camera auto-verifies that the contractor asphalted the hole.
-
-4. **Hit-and-Run ANPR Surveillance**:
-   - Search suspect vehicle `DL 01 AB 1234` to see its multi-bus sighting timeline across ITO Junction, Nizamuddin Flyover, and Lajpat Nagar.
-   - Inspect high-resolution camera crop evidence and escape trajectory.
-
-5. **Test Edge AI Model (Judges Test Bench)**:
-   - Click the purple **"Test Edge AI Model"** button in the header.
-   - Upload any road photo or pick sample photos to run real-time YOLOv11 inference with bounding boxes, depth estimation, and latency benchmarks.
-
----
-
-## 👥 The Mavericks (Team & Credits)
-- **Bharat Electronics Limited (BEL)** Problem Statement ID: **SIH26124**
-- Designed for **Smart India Hackathon 2026**
+- **Team The Mavericks** — Smart India Hackathon 2026
+- **Problem Statement:** SIH26124 (Bharat Electronics Limited)
